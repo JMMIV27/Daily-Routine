@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Daily Departure Board</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEECE4;
+    --card:#FBFAF6;
+    --ink:#26281F;
+    --ink-soft:#6E6C5F;
+    --rule:#D8D5C7;
+    --work:#3A5A40;
+    --work-bg:#E4EBE2;
+    --family:#A8672E;
+    --family-bg:#F2E4D3;
+    --self:#3E5C86;
+    --self-bg:#DFE6F0;
+    --chore:#7A6A4F;
+    --chore-bg:#EAE3D3;
+    --now-line:#B23B2E;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    padding:0 0 60px 0;
+  }
+  .board-header{
+    padding:28px 20px 18px 20px;
+    border-bottom:2px solid var(--ink);
+    position:sticky;
+    top:0;
+    background:var(--paper);
+    z-index:10;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'IBM Plex Serif',serif;
+    font-weight:700;
+    font-size:26px;
+    margin:0 0 12px 0;
+    letter-spacing:-0.01em;
+  }
+  .now-strip{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .now-clock{
+    font-size:20px;
+    font-weight:600;
+  }
+  .now-status{
+    font-size:13px;
+    color:var(--ink-soft);
+    text-align:right;
+  }
+  .now-status b{color:var(--ink);}
+  main{max-width:640px;margin:0 auto;padding:0 16px;}
+  .section-title{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:30px 4px 10px 4px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .section-title::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:var(--rule);
+  }
+  .row{
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-left:4px solid var(--tag-color, var(--ink));
+    border-radius:4px;
+    padding:12px 14px;
+    margin-bottom:8px;
+    transition:opacity .2s ease, background .2s ease;
+    position:relative;
+  }
+  .row.active{
+    box-shadow: 0 0 0 2px var(--now-line);
+  }
+  .row.done{opacity:.45;}
+  .row.done .task-title{text-decoration:line-through;}
+  .check{
+    flex:0 0 auto;
+    width:22px;height:22px;
+    border:2px solid var(--ink-soft);
+    border-radius:5px;
+    margin-top:2px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;
+    color:var(--card);
+    background:transparent;
+    user-select:none;
+  }
+  .row.done .check{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:var(--card);
+  }
+  .time{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    font-weight:600;
+    color:var(--ink-soft);
+    min-width:96px;
+    flex:0 0 auto;
+    padding-top:1px;
+  }
+  .task{flex:1;}
+  .task-title{
+    font-weight:500;
+    font-size:14.5px;
+    line-height:1.3;
+  }
+  .tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:9.5px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    padding:2px 6px;
+    border-radius:3px;
+    margin-top:5px;
+    background:var(--tag-bg);
+    color:var(--tag-color);
+  }
+  .note{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:4px;
+    line-height:1.35;
+  }
+  .weekly-table{
+    width:100%;
+    border-collapse:collapse;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    background:var(--card);
+    border:1px solid var(--rule);
+  }
+  .weekly-table th, .weekly-table td{
+    border:1px solid var(--rule);
+    padding:8px 6px;
+    text-align:center;
+  }
+  .weekly-table th{
+    background:var(--paper);
+    font-size:11px;
+    letter-spacing:.06em;
+  }
+  .weekly-table td.on{
+    background:var(--chore-bg);
+    color:var(--chore);
+    font-weight:600;
+  }
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    margin:16px 4px 0 4px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+  }
+  .legend span{display:flex;align-items:center;gap:5px;}
+  .dot{width:9px;height:9px;border-radius:2px;display:inline-block;}
+  .reset-btn{
+    display:block;
+    margin:34px auto 0 auto;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    background:none;
+    border:1px solid var(--ink-soft);
+    color:var(--ink-soft);
+    padding:8px 16px;
+    border-radius:4px;
+    cursor:pointer;
+  }
+  .footnote{
+    max-width:640px;
+    margin:26px auto 0 auto;
+    padding:0 20px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    line-height:1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="board-header">
+  <div class="eyebrow" id="boardLabel">Weekday Board · Family of 3 + 2 dogs</div>
+  <h1>Today's Departures</h1>
+  <div class="now-strip">
+    <div class="now-clock" id="clock">--:--</div>
+    <div class="now-status" id="status">loading…</div>
+  </div>
+</div>
+
+<main>
+
+  <div class="legend">
+    <span><span class="dot" style="background:var(--work);"></span>Work</span>
+    <span><span class="dot" style="background:var(--family);"></span>Family</span>
+    <span><span class="dot" style="background:var(--self);"></span>Self</span>
+    <span><span class="dot" style="background:var(--chore);"></span>Chores / Dogs</span>
+  </div>
+
+  <div class="section-title">Morning</div>
+  <div id="schedule"></div>
+
+  <div class="section-title">Weekday Chore Rotation</div>
+  <table class="weekly-table">
+    <tr><th>Chore</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th></tr>
+    <tr><td>Vacuum / sweep</td><td class="on">●</td><td></td><td class="on">●</td><td></td><td class="on">●</td></tr>
+    <tr><td>Laundry (wash→dry→fold)</td><td></td><td class="on">●</td><td></td><td class="on">●</td><td></td></tr>
+    <tr><td>Water lawn</td><td class="on">●</td><td class="on">●</td><td class="on">●</td><td class="on">●</td><td class="on">●</td></tr>
+    <tr><td>Feed dogs (x3)</td><td class="on">●</td><td class="on">●</td><td class="on">●</td><td class="on">●</td><td class="on">●</td></tr>
+  </table>
+
+  <button class="reset-btn" id="resetBtn">Reset today's checks</button>
+
+</main>
+
+<div class="footnote">
+  <b>Note:</b> the board detects the date and automatically shows your weekday, Saturday, or Sunday routine — no manual switching needed. Checkmarks are saved per-day and reset automatically overnight. This is still a first draft — tell me what's off and I'll adjust it.
+</div>
+
+<script>
+const weekdaySchedule = [
+  {t:"4:30 AM", title:"Wake, water, bathroom", cat:"self", note:"This replaces the anxious 4–4:30 wake-up — same time, different use."},
+  {t:"4:35 AM", title:"Exercise (30 min)", cat:"self", note:"Your one non-negotiable. Even 20 min counts on rough days."},
+  {t:"5:05 AM", title:"Shower (10 min)", cat:"self"},
+  {t:"5:15 AM", title:"Get dressed, hair (10 min)", cat:"self", note:"Camera-ready before you log in — no scrambling between meetings."},
+  {t:"5:25 AM", title:"Coffee", cat:"self"},
+  {t:"5:30 AM", title:"Work block 1 begins", cat:"work"},
+  {t:"7:30 AM", title:"Toddler up — diaper, dress, teeth/hair", cat:"family"},
+  {t:"7:45 AM", title:"Feed dogs", cat:"chore"},
+  {t:"7:50 AM", title:"Grab packed lunch, finish prep", cat:"family", note:"Lunch was packed last night — see evening block."},
+  {t:"7:55 AM", title:"Leave for daycare", cat:"family"},
+  {t:"8:10 AM", title:"Drop off", cat:"family"},
+  {t:"8:25 AM", title:"Drive home, quick reset", cat:"self"},
+  {t:"8:30 AM", title:"Work block 2 begins", cat:"work"},
+  {t:"12:00 PM", title:"Lunch break (30 min)", cat:"self", note:"Actually step away. This didn't exist before — protect it."},
+  {t:"2:30 PM", title:"Feed dogs / work ends", cat:"chore"},
+  {t:"2:35 PM", title:"Buffer: tidy up or backup workout", cat:"self", note:"If you skipped the AM workout, this is the catch-up slot."},
+  {t:"3:15 PM", title:"Leave for pickup", cat:"family"},
+  {t:"3:30 PM", title:"Pickup", cat:"family"},
+  {t:"3:45 PM", title:"Home — snack + kid time", cat:"family"},
+  {t:"4:30 PM", title:"Dishes + weekly chore + pack tomorrow's lunch", cat:"chore", note:"Mon/Wed/Fri: vacuum. Tue/Thu: fold + put away laundry."},
+  {t:"5:00 PM", title:"Start dinner (toddler underfoot)", cat:"family"},
+  {t:"6:15 PM", title:"Feed dogs, then family dinner", cat:"family"},
+  {t:"6:45 PM", title:"Dishes + kitchen tidy (15 min)", cat:"chore"},
+  {t:"7:00 PM", title:"Family time", cat:"family"},
+  {t:"7:45 PM", title:"Bath (wife) — you water lawn + prep bedtime", cat:"chore", note:"Wife handles the bath; use this window for the lawn and any leftover tasks."},
+  {t:"8:00 PM", title:"Bedtime routine", cat:"family"},
+  {t:"8:15 PM", title:"In crib", cat:"family"},
+  {t:"8:30 PM", title:"In bed — wind down, no screens", cat:"self"},
+  {t:"9:00 PM", title:"Asleep", cat:"self"}
+];
+
+const satSchedule = [
+  {t:"6:15 AM", title:"Wake, water, bathroom", cat:"self"},
+  {t:"6:20 AM", title:"Workout (30 min)", cat:"self", note:"Your one weekly workout, moved here so it happens before the day gets away from you."},
+  {t:"6:50 AM", title:"Shower (10 min)", cat:"self"},
+  {t:"7:00 AM", title:"Coffee + fresh air outside", cat:"self", note:"Quiet before the house wakes up."},
+  {t:"7:30 AM", title:"Toddler up (same as weekday)", cat:"family"},
+  {t:"7:45 AM", title:"Feed dogs", cat:"chore"},
+  {t:"8:15 AM", title:"Make breakfast", cat:"family"},
+  {t:"8:30 AM", title:"Family breakfast", cat:"family"},
+  {t:"9:00 AM", title:"Open family morning", cat:"family"},
+  {t:"12:00 PM", title:"Kid naps — laundry (wash→dry→fold) + vacuum", cat:"chore"},
+  {t:"12:30 PM", title:"Yard work", cat:"chore"},
+  {t:"1:30 PM", title:"Open buffer / rest", cat:"self", note:"Workout's already done — this time is genuinely free now."},
+  {t:"2:15 PM", title:"Wrap up, wash up", cat:"self"},
+  {t:"2:30 PM", title:"Feed dogs", cat:"chore"},
+  {t:"3:00 PM", title:"Kid wakes up", cat:"family"},
+  {t:"3:00 PM", title:"Open afternoon", cat:"family"},
+  {t:"5:00 PM", title:"Make dinner", cat:"family"},
+  {t:"6:15 PM", title:"Eat dinner", cat:"family"},
+  {t:"6:45 PM", title:"Dishes + kitchen tidy (15 min)", cat:"chore"},
+  {t:"7:00 PM", title:"Family time", cat:"family"},
+  {t:"7:45 PM", title:"Bath (wife) — you water lawn + prep bedtime", cat:"chore"},
+  {t:"8:00 PM", title:"Bedtime routine", cat:"family"},
+  {t:"8:15 PM", title:"In crib", cat:"family"},
+  {t:"8:30 PM", title:"In bed — wind down, no screens", cat:"self"},
+  {t:"9:00 PM", title:"Asleep", cat:"self"}
+];
+
+const sunSchedule = [
+  {t:"6:15 AM", title:"Wake, water, bathroom", cat:"self"},
+  {t:"6:20 AM", title:"Outdoor walk with the dogs (30 min)", cat:"self", note:"Sunday's version of movement — no pressure to make it a workout."},
+  {t:"6:50 AM", title:"Shower (10 min)", cat:"self"},
+  {t:"7:00 AM", title:"Coffee + fresh air outside", cat:"self"},
+  {t:"7:30 AM", title:"Toddler up (same as weekday)", cat:"family"},
+  {t:"7:45 AM", title:"Feed dogs", cat:"chore"},
+  {t:"8:15 AM", title:"Make breakfast", cat:"family"},
+  {t:"8:30 AM", title:"Family breakfast", cat:"family"},
+  {t:"9:00 AM", title:"Grocery shopping (family)", cat:"family"},
+  {t:"12:00 PM", title:"Kid naps — meal prep for the week", cat:"chore"},
+  {t:"1:30 PM", title:"Wrap up, wash up", cat:"self"},
+  {t:"2:30 PM", title:"Feed dogs", cat:"chore"},
+  {t:"3:00 PM", title:"Kid wakes up", cat:"family"},
+  {t:"3:00 PM", title:"Open afternoon", cat:"family"},
+  {t:"5:00 PM", title:"Make dinner", cat:"family"},
+  {t:"6:15 PM", title:"Eat dinner", cat:"family"},
+  {t:"6:45 PM", title:"Dishes + kitchen tidy (15 min)", cat:"chore"},
+  {t:"7:00 PM", title:"Family time", cat:"family"},
+  {t:"7:45 PM", title:"Bath (wife) — you water lawn + prep bedtime", cat:"chore"},
+  {t:"8:00 PM", title:"Bedtime routine", cat:"family"},
+  {t:"8:15 PM", title:"In crib", cat:"family"},
+  {t:"8:30 PM", title:"In bed — wind down, no screens", cat:"self"},
+  {t:"9:00 PM", title:"Asleep", cat:"self"}
+];
+
+function getDayInfo(date){
+  const day = date.getDay(); // 0 Sun ... 6 Sat
+  if(day === 6) return {list: satSchedule, label: "Saturday Board", key: "sat"};
+  if(day === 0) return {list: sunSchedule, label: "Sunday Board", key: "sun"};
+  return {list: weekdaySchedule, label: "Weekday Board", key: "weekday"};
+}
+
+const catMeta = {
+  work:   {bg:"var(--work-bg)",   color:"var(--work)"},
+  family: {bg:"var(--family-bg)", color:"var(--family)"},
+  self:   {bg:"var(--self-bg)",   color:"var(--self)"},
+  chore:  {bg:"var(--chore-bg)",  color:"var(--chore)"}
+};
+
+function todayKey(){
+  const d = new Date();
+  return `routine-checks-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+function to24h(str){
+  const [time, ap] = str.split(" ");
+  let [h,m] = time.split(":").map(Number);
+  if(ap === "PM" && h !== 12) h += 12;
+  if(ap === "AM" && h === 12) h = 0;
+  return h*60+m;
+}
+
+let checkedState = {};
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(todayKey());
+    checkedState = raw ? JSON.parse(raw) : {};
+  }catch(e){
+    checkedState = {};
+  }
+}
+
+function saveState(){
+  try{
+    localStorage.setItem(todayKey(), JSON.stringify(checkedState));
+  }catch(e){
+    console.error("save failed", e);
+  }
+}
+
+function render(){
+  const {list: schedule, label} = getDayInfo(new Date());
+  document.getElementById('boardLabel').textContent = label + " · Family of 3 + 2 dogs";
+
+  const container = document.getElementById('schedule');
+  container.innerHTML = '';
+  const nowMin = new Date().getHours()*60 + new Date().getMinutes();
+  const times = schedule.map(s => to24h(s.t));
+
+  let activeIdx = -1;
+  for(let i=0;i<times.length;i++){
+    const next = times[i+1] !== undefined ? times[i+1] : 24*60;
+    if(nowMin >= times[i] && nowMin < next){ activeIdx = i; break; }
+  }
+
+  schedule.forEach((item, idx) => {
+    const row = document.createElement('div');
+    const meta = catMeta[item.cat];
+    row.className = 'row' + (idx === activeIdx ? ' active' : '') + (checkedState[idx] ? ' done' : '');
+    row.style.setProperty('--tag-color', meta.color);
+
+    row.innerHTML = `
+      <div class="check">${checkedState[idx] ? '✓' : ''}</div>
+      <div class="time">${item.t}</div>
+      <div class="task">
+        <div class="task-title">${item.title}</div>
+        ${item.note ? `<div class="note">${item.note}</div>` : ''}
+        <div class="tag" style="background:${meta.bg};color:${meta.color};">${item.cat}</div>
+      </div>
+    `;
+    row.querySelector('.check').addEventListener('click', () => {
+      checkedState[idx] = !checkedState[idx];
+      saveState();
+      render();
+    });
+    container.appendChild(row);
+  });
+
+  document.getElementById('status').innerHTML = activeIdx >= 0
+    ? `Now: <b>${schedule[activeIdx].title}</b>`
+    : `Outside scheduled hours`;
+}
+
+function tickClock(){
+  const d = new Date();
+  const h = d.getHours() % 12 || 12;
+  const m = d.getMinutes().toString().padStart(2,'0');
+  const ap = d.getHours() >= 12 ? 'PM' : 'AM';
+  document.getElementById('clock').textContent = `${h}:${m} ${ap}`;
+}
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  checkedState = {};
+  saveState();
+  render();
+});
+
+(function init(){
+  loadState();
+  tickClock();
+  render();
+  setInterval(() => { tickClock(); render(); }, 30000);
+})();
+</script>
+
+</body>
+</html>
